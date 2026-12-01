@@ -21,8 +21,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version-file: '.nvmrc'
-
-      
       - name: Cache node_modules
         id: cache-node
         uses: actions/cache@v4
@@ -37,5 +35,76 @@ jobs:
         if: steps.cache-node.outputs.cache-hit != 'true'
         run: npm i --no-audit --no-fund
 
-      - run: npm test
+  test-app:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+      - name: Restore node_modules
+        id: cache-node
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      - name: Install dependencies (Si cache absent)
+        if: steps.cache-node.outputs.cache-hit != 'true'
+        run: npm i --no-audit --no-fund
+      - run: npx jest example-application
+
+  test-recipes:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+      - name: Restore node_modules
+        id: cache-node
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      - name: Install dependencies (Si cache absent)
+        if: steps.cache-node.outputs.cache-hit != 'true'
+        run: npm i --no-audit --no-fund
+      
+      - run: npx jest recipes/doc-driven-contract-test recipes/friendly-structure-for-reporting
+
+  test-nestjs:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+      - name: Restore node_modules
+        id: cache-node
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      - name: Install dependencies (Si cache absent)
+        if: steps.cache-node.outputs.cache-hit != 'true'
+        run: npm i --no-audit --no-fund
       - run: npm run test:nestjs
+
