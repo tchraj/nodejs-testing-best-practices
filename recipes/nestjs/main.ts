@@ -1,7 +1,7 @@
 import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app/app.module";
-
+// change here to test conditional job runs
 let app: INestApplication;
 
 export const initializeWebServer = async () => {
