@@ -9,7 +9,41 @@ on:
   workflow_dispatch:
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+      recipes: ${{ steps.filter.outputs.recipes }}
+      nestjs: ${{ steps.filter.outputs.nestjs }}
+      changes: ${{ steps.filter.outputs.changes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            shared: &shared
+              - 'package.json'
+              - 'package-lock.json'
+              - 'jest.config.js'
+              - 'tsconfig.json'
+              - '.nvmrc'
+              - '.github/workflows/**'
+            app:
+              - *shared
+              - 'example-application/**'
+            recipes:
+              - *shared
+              - 'example-application/**'
+              - 'recipes/doc-driven-contract-test/**'
+              - 'recipes/friendly-structure-for-reporting/**'
+            nestjs:
+              - *shared
+              - 'recipes/nestjs/**'
+
   build:
+    needs: changes
+    if: needs.changes.outputs.app == 'true' || needs.changes.outputs.recipes == 'true' || needs.changes.outputs.nestjs == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,8 +64,9 @@ jobs:
         if: steps.cache-node.outputs.cache-hit != 'true'
         run: npm i --no-audit --no-fund
 
-  test-nestjs:
-    needs: build
+  test-app:
+    needs: [changes, build]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,10 +84,11 @@ jobs:
       - name: Install dependencies (si cache absent)
         if: steps.cache-node.outputs.cache-hit != 'true'
         run: npm i --no-audit --no-fund
-      - run: npm run test:nestjs
+      - run: npx jest example-application
 
   test-recipes:
-    needs: test-nestjs
+    needs: [changes, build]
+    if: needs.changes.outputs.recipes == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -72,8 +108,9 @@ jobs:
         run: npm i --no-audit --no-fund
       - run: npx jest recipes/doc-driven-contract-test recipes/friendly-structure-for-reporting
 
-  test-app:
-    needs: test-recipes
+  test-nestjs:
+    needs: [changes, build]
+    if: needs.changes.outputs.nestjs == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -91,4 +128,4 @@ jobs:
       - name: Install dependencies (si cache absent)
         if: steps.cache-node.outputs.cache-hit != 'true'
         run: npm i --no-audit --no-fund
-      - run: npx jest example-application
+      - run: npm run test:nestjs
