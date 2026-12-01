@@ -1,6 +1,3 @@
-# This workflow will do a clean install of node dependencies, build the source code and run tests across different versions of node
-# For more information see: https://help.github.com/actions/language-and-framework-guides/using-nodejs-with-github-actions
-
 name: Node.js CI
 
 on:
@@ -14,7 +11,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
       - name: Setup Node.js
@@ -30,59 +26,9 @@ jobs:
           key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
           restore-keys: |
             ${{ runner.os }}-node-
-
       - name: Install dependencies
         if: steps.cache-node.outputs.cache-hit != 'true'
         run: npm i --no-audit --no-fund
-
-  test-app:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-      - name: Restore node_modules
-        id: cache-node
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            node_modules
-          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-node-
-
-      - name: Install dependencies (Si cache absent)
-        if: steps.cache-node.outputs.cache-hit != 'true'
-        run: npm i --no-audit --no-fund
-      - run: npx jest example-application
-
-  test-recipes:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-      - name: Restore node_modules
-        id: cache-node
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            node_modules
-          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-node-
-
-      - name: Install dependencies (Si cache absent)
-        if: steps.cache-node.outputs.cache-hit != 'true'
-        run: npm i --no-audit --no-fund
-      
-      - run: npx jest recipes/doc-driven-contract-test recipes/friendly-structure-for-reporting
 
   test-nestjs:
     needs: build
@@ -100,11 +46,49 @@ jobs:
           path: |
             node_modules
           key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-node-
-
-      - name: Install dependencies (Si cache absent)
+      - name: Install dependencies (si cache absent)
         if: steps.cache-node.outputs.cache-hit != 'true'
         run: npm i --no-audit --no-fund
       - run: npm run test:nestjs
 
+  test-recipes:
+    needs: test-nestjs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+      - name: Restore node_modules
+        id: cache-node
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+      - name: Install dependencies (si cache absent)
+        if: steps.cache-node.outputs.cache-hit != 'true'
+        run: npm i --no-audit --no-fund
+      - run: npx jest recipes/doc-driven-contract-test recipes/friendly-structure-for-reporting
+
+  test-app:
+    needs: test-recipes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+      - name: Restore node_modules
+        id: cache-node
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+      - name: Install dependencies (si cache absent)
+        if: steps.cache-node.outputs.cache-hit != 'true'
+        run: npm i --no-audit --no-fund
+      - run: npx jest example-application
